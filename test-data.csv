@@ -1,0 +1,11 @@
+firstName,lastName,email,phoneNumber,department,salary,hireDate
+John,Doe,john.doe@example.com,+1-555-0101,Engineering,75000.00,2023-01-15
+Jane,Smith,jane.smith@example.com,+1-555-0102,Marketing,65000.00,2023-02-20
+Mike,Johnson,mike.johnson@example.com,+1-555-0103,Sales,70000.00,2023-03-10
+Sarah,Williams,sarah.williams@example.com,+1-555-0104,Engineering,80000.00,2023-04-05
+David,Brown,david.brown@example.com,+1-555-0105,HR,60000.00,2023-05-12
+Lisa,Davis,lisa.davis@example.com,+1-555-0106,Finance,72000.00,2023-06-18
+Tom,Wilson,tom.wilson@example.com,+1-555-0107,Engineering,78000.00,2023-07-22
+Emma,Taylor,emma.taylor@example.com,+1-555-0108,Marketing,68000.00,2023-08-14
+Alex,Anderson,alex.anderson@example.com,+1-555-0109,Sales,73000.00,2023-09-14
+Rachel,Thomas,rachel.thomas@example.com,+1-555-0110,Engineering,82000.00,2023-10-25

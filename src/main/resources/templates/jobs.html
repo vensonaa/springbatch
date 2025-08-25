@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Management - Spring Batch Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --success-color: #48bb78;
+            --warning-color: #ed8936;
+            --danger-color: #f56565;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.1) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .table {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .table th {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border: none;
+            font-weight: 600;
+        }
+
+        .job-status {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .status-completed { background: var(--success-color); color: white; }
+        .status-running { background: var(--warning-color); color: white; }
+        .status-failed { background: var(--danger-color); color: white; }
+        .status-stopping { background: #9f7aea; color: white; }
+
+        .btn-custom {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 8px 20px;
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+
+        .progress-bar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="fas fa-cogs me-2"></i>Spring Batch Dashboard
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/"><i class="fas fa-home me-1"></i>Dashboard</a>
+                <a class="nav-link active" href="/jobs"><i class="fas fa-tasks me-1"></i>Jobs</a>
+                <a class="nav-link" href="/users"><i class="fas fa-users me-1"></i>Users</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="text-white text-center mb-3">
+                    <i class="fas fa-tasks me-2"></i>Job Management
+                </h1>
+                <p class="text-white text-center opacity-75">Monitor and control your batch job executions</p>
+            </div>
+        </div>
+
+        <!-- Job Controls -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">
+                            <i class="fas fa-play-circle me-2"></i>Job Controls
+                        </h5>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <button class="btn btn-custom w-100" onclick="startJob('importUserJob')">
+                                    <i class="fas fa-play me-2"></i>Start Import Job
+                                </button>
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn btn-outline-primary w-100" onclick="refreshJobs()">
+                                    <i class="fas fa-sync-alt me-2"></i>Refresh Jobs
+                                </button>
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn btn-outline-success w-100" onclick="exportJobs()">
+                                    <i class="fas fa-download me-2"></i>Export Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Job Executions Table -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">
+                            <i class="fas fa-list me-2"></i>Job Executions
+                        </h5>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Job ID</th>
+                                        <th>Instance ID</th>
+                                        <th>Status</th>
+                                        <th>Start Time</th>
+                                        <th>End Time</th>
+                                        <th>Duration</th>
+                                        <th>Exit Code</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="jobsTableBody">
+                                    <tr th:each="job : ${jobExecutions}">
+                                        <td th:text="${job.id}">1</td>
+                                        <td th:text="${job.jobInstance.id}">1</td>
+                                        <td>
+                                            <span class="job-status" th:classappend="${job.status == 'COMPLETED' ? 'status-completed' : (job.status == 'RUNNING' ? 'status-running' : (job.status == 'FAILED' ? 'status-failed' : 'status-stopping'))}" 
+                                                  th:text="${job.status}">COMPLETED</span>
+                                        </td>
+                                        <td th:text="${#temporals.format(job.startTime, 'yyyy-MM-dd HH:mm:ss')}">2023-01-01 10:00:00</td>
+                                        <td th:text="${job.endTime != null ? #temporals.format(job.endTime, 'yyyy-MM-dd HH:mm:ss') : '-'}">2023-01-01 10:05:00</td>
+                                        <td th:text="${job.endTime != null ? #temporals.format(job.endTime.minus(job.startTime), 'HH:mm:ss') : '-'}">00:05:00</td>
+                                        <td th:text="${job.exitStatus.exitCode}">COMPLETED</td>
+                                        <td>
+                                            <div class="btn-group" role="group">
+                                                <button class="btn btn-sm btn-outline-primary" th:onclick="'viewJobDetails(' + ${job.id} + ')'" title="View Details">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-warning" th:if="${job.status == 'RUNNING'}" th:onclick="'stopJob(' + ${job.id} + ')'" title="Stop Job">
+                                                    <i class="fas fa-stop"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-danger" th:onclick="'restartJob(' + ${job.jobInstance.id} + ')'" title="Restart Job">
+                                                    <i class="fas fa-redo"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Job Details Modal -->
+    <div class="modal fade" id="jobDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Job Execution Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="jobDetailsContent">
+                    <!-- Job details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function startJob(jobName) {
+            const formData = new FormData();
+            formData.append('jobName', jobName);
+
+            fetch('/api/batch/start', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Job started successfully! Job ID: ' + data.executionId);
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    alert('Error starting job: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('Error starting job: ' + error.message);
+            });
+        }
+
+        function stopJob(executionId) {
+            if (confirm('Are you sure you want to stop this job?')) {
+                fetch(`/api/batch/stop/${executionId}`, {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Job stopped successfully!');
+                        setTimeout(() => location.reload(), 1000);
+                    } else {
+                        alert('Error stopping job: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    alert('Error stopping job: ' + error.message);
+                });
+            }
+        }
+
+        function restartJob(instanceId) {
+            if (confirm('Are you sure you want to restart this job?')) {
+                // Implementation for restarting job
+                alert('Restart functionality would be implemented here');
+            }
+        }
+
+        function refreshJobs() {
+            location.reload();
+        }
+
+        function exportJobs() {
+            // Implementation for exporting job data
+            alert('Export functionality would be implemented here');
+        }
+
+        function viewJobDetails(jobId) {
+            fetch(`/api/batch/status/${jobId}`)
+                .then(response => response.json())
+                .then(data => {
+                    const modal = new bootstrap.Modal(document.getElementById('jobDetailsModal'));
+                    document.getElementById('jobDetailsContent').innerHTML = `
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Job Information</h6>
+                                <table class="table table-sm">
+                                    <tr><td><strong>Job ID:</strong></td><td>${data.executionId}</td></tr>
+                                    <tr><td><strong>Job Name:</strong></td><td>${data.jobName}</td></tr>
+                                    <tr><td><strong>Status:</strong></td><td><span class="job-status status-${data.status.toLowerCase()}">${data.status}</span></td></tr>
+                                    <tr><td><strong>Exit Code:</strong></td><td>${data.exitCode}</td></tr>
+                                    <tr><td><strong>Exit Description:</strong></td><td>${data.exitDescription || 'N/A'}</td></tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Timing Information</h6>
+                                <table class="table table-sm">
+                                    <tr><td><strong>Start Time:</strong></td><td>${data.startTime}</td></tr>
+                                    <tr><td><strong>End Time:</strong></td><td>${data.endTime || 'Running...'}</td></tr>
+                                </table>
+                            </div>
+                        </div>
+                        <hr>
+                        <h6>Step Executions</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Step Name</th>
+                                        <th>Status</th>
+                                        <th>Read Count</th>
+                                        <th>Write Count</th>
+                                        <th>Skip Count</th>
+                                        <th>Commit Count</th>
+                                        <th>Rollback Count</th>
+                                        <th>Start Time</th>
+                                        <th>End Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.stepExecutions.map(step => `
+                                        <tr>
+                                            <td>${step.stepName}</td>
+                                            <td><span class="job-status status-${step.status.toLowerCase()}">${step.status}</span></td>
+                                            <td>${step.readCount}</td>
+                                            <td>${step.writeCount}</td>
+                                            <td>${step.skipCount}</td>
+                                            <td>${step.commitCount}</td>
+                                            <td>${step.rollbackCount}</td>
+                                            <td>${step.startTime}</td>
+                                            <td>${step.endTime || 'Running...'}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                    modal.show();
+                })
+                .catch(error => {
+                    alert('Error loading job details: ' + error.message);
+                });
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(refreshJobs, 30000);
+    </script>
+</body>
+</html>
